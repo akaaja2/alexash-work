@@ -46,6 +46,15 @@
     .bg-veil { position: fixed; inset: 0; z-index: 0; pointer-events: none;
       background: linear-gradient(180deg, rgba(12,11,9,0.55) 0%, rgba(12,11,9,0.78) 45%, rgba(12,11,9,0.9) 100%); }
     @keyframes bgfade { 0%, 42% { opacity: 0.42; } 50%, 92% { opacity: 0; } 100% { opacity: 0.42; } }
+    /* Phones: fit the whole neon sign across the screen instead of a tight crop */
+    @media (max-width: 700px) and (orientation: portrait) {
+      .bg-wall {
+        background-size: auto 78%; background-repeat: no-repeat; background-position: 59% 0;
+        -webkit-mask-image: linear-gradient(180deg, #000 62%, transparent 78%);
+                mask-image: linear-gradient(180deg, #000 62%, transparent 78%);
+      }
+      .bg-garland { background-position: 38% center; }
+    }
 
     /* ── Fairy lights ── */
     .lights { display: block; width: 100%; height: 46px; margin-bottom: 4px; }
