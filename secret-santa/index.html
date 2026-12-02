@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Grassroots Secret Santa 2026</title>
+  <meta name="description" content="A member-run Secret Santa for people who work from Grassroots, Oxford. Opt in, leave a few hints, and get matched.">
+  <meta name="robots" content="noindex">
+  <meta property="og:title" content="Grassroots Secret Santa 2026">
+  <meta property="og:description" content="Opt in, leave a few hints, get matched. Gifts from the roots up.">
+  <link rel="icon" type="image/png" sizes="64x64" href="/favicon.png">
+  <link rel="shortcut icon" href="/favicon.ico">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bungee&display=swap">
+  <!--
+    EDIT THE DETAILS IN ONE PLACE: the CONFIG object at the top of the <script>
+    at the bottom of this file (budget, sign-up deadline, swap day, organiser).
+    Sign-ups arrive in Netlify > Forms > "secret-santa".
+  -->
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    :root {
+      --bg: #0c0b09; --text: #ede3d0; --muted: #b8ac98; --line: #2a2520;
+      --amber: #c97b1a; --grass: #7dbb52; --grass-deep: #3f7a34; --berry: #d2533f;
+      --card: rgba(20, 18, 15, 0.82);
+    }
+    html, body { overflow-x: hidden; }
+    body {
+      min-height: 100vh;
+      background:
+        radial-gradient(ellipse 90% 50% at 50% 0%, rgba(63, 122, 52, 0.20), transparent 70%),
+        var(--bg);
+      color: var(--text);
+      font-family: 'Courier New', monospace;
+      line-height: 1.6;
+      padding: 0 16px 110px;
+    }
+    a { color: var(--amber); }
+    main { max-width: 640px; margin: 0 auto; position: relative; z-index: 2; }
+
+
+    /* ── Faded photo backdrop (Grassroots at Christmas) ── */
+    .bg { position: fixed; inset: 0; z-index: 0; pointer-events: none; background-size: cover; opacity: 0; animation: bgfade 24s ease-in-out infinite; }
+    .bg-wall    { background-image: url("/secret-santa/bg-wall.webp");    background-position: 72% center; }
+    .bg-garland { background-image: url("/secret-santa/bg-garland.webp"); background-position: center; animation-delay: -12s; }
+    .bg-veil { position: fixed; inset: 0; z-index: 0; pointer-events: none;
+      background: linear-gradient(180deg, rgba(12,11,9,0.55) 0%, rgba(12,11,9,0.78) 45%, rgba(12,11,9,0.9) 100%); }
+    @keyframes bgfade { 0%, 42% { opacity: 0.42; } 50%, 92% { opacity: 0; } 100% { opacity: 0.42; } }
+    /* Phones: fit the whole neon sign across the screen instead of a tight crop */
+    @media (max-width: 700px) and (orientation: portrait) {
+      .bg-wall {
+        background-size: auto 78%; background-repeat: no-repeat; background-position: 59% 0;
+        -webkit-mask-image: linear-gradient(180deg, #000 62%, transparent 78%);
+                mask-image: linear-gradient(180deg, #000 62%, transparent 78%);
+      }
+      .bg-garland { background-position: 38% center; }
+    }
+
+    /* ── Fairy lights ── */
+    .lights { display: block; width: 100%; height: 46px; margin-bottom: 4px; }
+    .lights path { fill: none; stroke: #3a332b; stroke-width: 1.5; }
+    .bulb { animation: twinkle 2.4s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+    .bulb:nth-of-type(3n)   { fill: var(--berry); animation-delay: -0.8s; }
+    .bulb:nth-of-type(3n+1) { fill: var(--amber); animation-delay: -1.6s; }
+    .bulb:nth-of-type(3n+2) { fill: var(--grass); }
+    @keyframes twinkle {
+      0%, 100% { opacity: 1; filter: drop-shadow(0 0 5px currentColor); }
+      50%      { opacity: 0.35; filter: none; }
+    }
+
+    /* ── Snow ── */
+    #snow { position: fixed; inset: 0; pointer-events: none; z-index: 1; overflow: hidden; }
+    .flake {
+      position: absolute; top: -12px; border-radius: 50%; background: #f4efe4;
+      animation: fall linear infinite;
+    }
+    @keyframes fall {
+      0%   { transform: translate3d(0, -5vh, 0); }
+      50%  { transform: translate3d(var(--drift), 50vh, 0); }
+      100% { transform: translate3d(0, 106vh, 0); }
+    }
+
+    /* ── Hero ── */
+    .back { display: inline-block; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; text-decoration: none; color: var(--muted); }
+    .hero { text-align: center; padding: 8px 0 8px; }
+    .tag { font-size: 10px; letter-spacing: 0.22em; text-transform: uppercase; color: var(--grass); margin: 18px 0 12px; }
+    h1 { font-family: 'Bungee', 'Courier New', monospace; font-weight: 400; font-size: clamp(34px, 10vw, 56px); line-height: 1.05; letter-spacing: 0.01em; }
+    h1 .amp { color: var(--berry); }
+    h1 .root { color: var(--grass); }
+    .lede { font-size: 15px; color: var(--muted); max-width: 46ch; margin: 14px auto 0; }
+
+    /* ── Tree that grows from the roots up ── */
+    .tree { display: block; width: min(300px, 78vw); height: auto; margin: 10px auto 0; overflow: visible; }
+    .soil { stroke: var(--grass-deep); stroke-width: 2; stroke-linecap: round; }
+    .rootline { fill: none; stroke: #8a6a45; stroke-width: 2.5; stroke-linecap: round; stroke-dasharray: 120; stroke-dashoffset: 120; animation: draw 1.6s ease-out forwards; }
+    .rootline.r2 { animation-delay: 0.25s; } .rootline.r3 { animation-delay: 0.5s; }
+    @keyframes draw { to { stroke-dashoffset: 0; } }
+    .tier { fill: var(--grass-deep); transform-box: fill-box; transform-origin: 50% 100%; transform: scale(0); animation: sprout 0.7s cubic-bezier(.3,1.6,.5,1) forwards; }
+    .tier.t1 { animation-delay: 1.2s; } .tier.t2 { animation-delay: 1.5s; fill: #4c8f3d; } .tier.t3 { animation-delay: 1.8s; fill: var(--grass); }
+    .trunk { fill: #6b4a2b; }
+    @keyframes sprout { to { transform: scale(1); } }
+    .star { fill: #f2c14e; transform-box: fill-box; transform-origin: center; transform: scale(0); animation: pop 0.6s cubic-bezier(.3,1.8,.5,1) 2.3s forwards, spin 6s linear 2.9s infinite; }
+    @keyframes pop { to { transform: scale(1); } }
+    @keyframes spin { from { transform: scale(1) rotate(0); } to { transform: scale(1) rotate(360deg); } }
+    .bauble { opacity: 0; animation: fade 0.4s ease 2.5s forwards, twinkle 2.4s ease-in-out 2.9s infinite; }
+    @keyframes fade { to { opacity: 1; } }
+    .gift { opacity: 0; transform-box: fill-box; transform-origin: 50% 100%; animation: fade 0.3s ease forwards, wiggle 3s ease-in-out infinite; }
+    .gift.g1 { animation-delay: 1.5s, 3s; } .gift.g2 { animation-delay: 1.8s, 3.6s; } .gift.g3 { animation-delay: 2.1s, 4.2s; }
+    @keyframes wiggle { 0%, 86%, 100% { transform: rotate(0); } 90% { transform: rotate(-7deg); } 95% { transform: rotate(7deg); } }
+
+    /* ── Tabs ── */
+    .tabs { display: flex; gap: 8px; justify-content: center; margin: 22px 0 18px; }
+    .tabs a {
+      flex: 1; max-width: 190px; text-align: center; padding: 11px 10px; font-size: 12px; letter-spacing: 0.08em;
+      text-transform: uppercase; text-decoration: none; color: var(--muted);
+      border: 1px solid var(--line); border-radius: 8px; background: var(--card);
+    }
+    .tabs a[aria-current="page"] { color: var(--bg); background: var(--grass); border-color: var(--grass); font-weight: bold; }
+
+    /* ── Cards ── */
+    .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 24px 20px; margin-bottom: 16px; }
+    .js .view[hidden] { display: none; }
+    h2 { font-family: 'Bungee', 'Courier New', monospace; font-weight: 400; font-size: 20px; letter-spacing: 0.02em; margin-bottom: 6px; }
+    .sub { font-size: 13px; color: var(--muted); margin-bottom: 18px; }
+
+    .facts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 16px; }
+    .fact { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 12px 6px; text-align: center; }
+    .fact b { display: block; font-family: 'Bungee', monospace; font-weight: 400; font-size: 14px; color: var(--amber); line-height: 1.3; white-space: nowrap; }
+    .fact span { font-size: 10px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
+
+    .field { margin-bottom: 16px; }
+    label { display: block; font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); margin-bottom: 6px; }
+    label small { text-transform: none; letter-spacing: 0; font-size: 11px; opacity: 0.8; }
+    input[type="text"], input[type="email"], textarea {
+      width: 100%; padding: 13px 12px; font: 16px 'Courier New', monospace; color: var(--text);
+      background: #0f0d0b; border: 1px solid var(--line); border-radius: 8px;
+    }
+    textarea { resize: vertical; min-height: 96px; }
+    input:focus, textarea:focus { outline: 2px solid var(--grass); outline-offset: 1px; border-color: transparent; }
+    .hint { font-size: 12px; color: var(--muted); margin-top: 5px; }
+    .optin { display: flex; gap: 12px; align-items: flex-start; padding: 14px 12px; border: 1px dashed var(--grass-deep); border-radius: 10px; margin-bottom: 16px; cursor: pointer; }
+    .optin input { width: 22px; height: 22px; flex: none; margin-top: 1px; accent-color: var(--grass); }
+    .optin span { font-size: 13px; color: var(--text); text-transform: none; letter-spacing: 0; }
+    button.go {
+      width: 100%; padding: 15px; font: bold 13px 'Courier New', monospace; letter-spacing: 0.1em; text-transform: uppercase;
+      color: var(--bg); background: var(--amber); border: 1px solid var(--amber); border-radius: 8px; cursor: pointer;
+    }
+    button.go:hover:not(:disabled) { background: transparent; color: var(--amber); }
+    button.go:disabled { opacity: 0.5; cursor: default; }
+    .status { font-size: 13px; margin-top: 12px; min-height: 1.2em; }
+    .status.err { color: var(--berry); }
+    .privacy { font-size: 11.5px; color: var(--muted); margin-top: 14px; }
+
+    .done { text-align: center; }
+    .done .big { font-size: 46px; line-height: 1; animation: bounce 1.2s ease infinite; display: inline-block; }
+    @keyframes bounce { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
+
+    /* ── Rules ── */
+    ol.rules { list-style: none; counter-reset: r; }
+    ol.rules li { counter-increment: r; position: relative; padding: 0 0 16px 46px; font-size: 14px; color: var(--muted); }
+    ol.rules li::before {
+      content: counter(r); position: absolute; left: 0; top: 0; width: 32px; height: 32px; border-radius: 50%;
+      display: grid; place-items: center; font-family: 'Bungee', monospace; font-size: 14px; color: var(--bg); background: var(--grass);
+    }
+    ol.rules li:nth-child(even)::before { background: var(--berry); }
+    ol.rules li strong { display: block; color: var(--text); font-size: 14px; }
+    .steps { font-size: 14px; color: var(--muted); padding-left: 20px; }
+    .steps li { margin-bottom: 8px; }
+    .steps li::marker { color: var(--grass); }
+
+    footer { text-align: center; font-size: 11px; color: var(--muted); margin-top: 22px; }
+
+    /* ── Snowy grass along the bottom ── */
+    #grass { position: fixed; left: 0; right: 0; bottom: 0; height: 64px; width: 100%; pointer-events: none; z-index: 1; }
+    .blade { transform-box: fill-box; transform-origin: 50% 100%; animation: sway 4s ease-in-out infinite alternate; }
+    @keyframes sway { from { transform: rotate(-7deg); } to { transform: rotate(7deg); } }
+
+    /* ── Success burst ── */
+    .leaf { position: fixed; z-index: 5; pointer-events: none; font-size: 22px; animation: burst 1.6s ease-out forwards; }
+    @keyframes burst {
+      0%   { transform: translate(0, 0) rotate(0); opacity: 1; }
+      100% { transform: translate(var(--dx), var(--dy)) rotate(var(--rot)); opacity: 0; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: 0.01ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; }
+      #snow { display: none; }
+      .bg-wall { opacity: 0.42; animation: none; }
+      .bg-garland { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="bg bg-wall" aria-hidden="true"></div>
+  <div class="bg bg-garland" aria-hidden="true"></div>
+  <div class="bg-veil" aria-hidden="true"></div>
+  <div id="snow" aria-hidden="true"></div>
+
+  <main>
+    <svg class="lights" viewBox="0 0 640 46" preserveAspectRatio="none" aria-hidden="true">
+      <path d="M0 6 Q80 40 160 10 T320 10 T480 10 T640 6"/>
+      <circle class="bulb" cx="40" cy="22" r="5"/><circle class="bulb" cx="100" cy="26" r="5"/>
+      <circle class="bulb" cx="160" cy="13" r="5"/><circle class="bulb" cx="220" cy="24" r="5"/>
+      <circle class="bulb" cx="280" cy="20" r="5"/><circle class="bulb" cx="340" cy="15" r="5"/>
+      <circle class="bulb" cx="400" cy="26" r="5"/><circle class="bulb" cx="460" cy="17" r="5"/>
+      <circle class="bulb" cx="520" cy="21" r="5"/><circle class="bulb" cx="590" cy="22" r="5"/>
+    </svg>
+
+    <a class="back" href="/">← alexash.work</a>
+
+    <header class="hero">
+      <p class="tag">Grassroots · Oxford · Members only</p>
+      <h1>Secret Santa<br><span class="amp">from the</span> <span class="root">roots up</span></h1>
+
+      <svg class="tree" viewBox="0 0 300 250" role="img" aria-label="A Christmas tree growing out of the grass, with presents at the tips of its roots">
+        <!-- roots, each ending in a present -->
+        <path class="rootline"    d="M150 172 C140 195 105 190 78 214"/>
+        <path class="rootline r2" d="M150 172 C150 195 152 205 150 222"/>
+        <path class="rootline r3" d="M150 172 C160 195 195 190 222 214"/>
+        <g class="gift g1"><rect x="64" y="212" width="26" height="22" rx="3" fill="#d2533f"/><rect x="75" y="212" width="4" height="22" fill="#f2c14e"/><path d="M77 212 q-9 -10 -11 -2 q2 4 11 2 q9 2 11 -2 q-2 -8 -11 2" fill="#f2c14e"/></g>
+        <g class="gift g2"><rect x="138" y="222" width="24" height="20" rx="3" fill="#c97b1a"/><rect x="148" y="222" width="4" height="20" fill="#ede3d0"/><path d="M150 222 q-8 -9 -10 -2 q2 4 10 2 q8 2 10 -2 q-2 -7 -10 2" fill="#ede3d0"/></g>
+        <g class="gift g3"><rect x="210" y="212" width="26" height="22" rx="3" fill="#7dbb52"/><rect x="221" y="212" width="4" height="22" fill="#d2533f"/><path d="M223 212 q-9 -10 -11 -2 q2 4 11 2 q9 2 11 -2 q-2 -8 -11 2" fill="#d2533f"/></g>
+        <!-- tree -->
+        <rect class="trunk" x="143" y="150" width="14" height="24" rx="2"/>
+        <path class="tier t1" d="M150 92 L206 156 H94 Z"/>
+        <path class="tier t2" d="M150 58 L194 118 H106 Z"/>
+        <path class="tier t3" d="M150 28 L182 80 H118 Z"/>
+        <circle class="bauble" cx="135" cy="70" r="4" fill="#d2533f"/>
+        <circle class="bauble" cx="166" cy="104" r="4" fill="#f2c14e"/>
+        <circle class="bauble" cx="124" cy="138" r="4" fill="#ede3d0"/>
+        <circle class="bauble" cx="180" cy="142" r="4" fill="#d2533f"/>
+        <path class="star" d="M150 6 l5 11 12 1 -9 8 3 12 -11 -6 -11 6 3 -12 -9 -8 12 -1 z"/>
+        <!-- ground + grass tufts -->
+        <line class="soil" x1="30" y1="173" x2="270" y2="173"/>
+        <path d="M50 173 l4 -14 3 14 M62 173 l3 -10 4 10 M236 173 l4 -13 3 13 M250 173 l3 -9 3 9 M100 173 l3 -9 3 9 M196 173 l3 -10 3 10"
+              fill="none" stroke="#7dbb52" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+
+      <p class="lede">One small gift, one mystery colleague. Opt in below, drop a few hints, and you'll be matched with someone else who works from Grassroots.</p>
+    </header>
+
+    <nav class="tabs" aria-label="Secret Santa">
+      <a href="#join" data-tab="join" aria-current="page">Join in</a>
+      <a href="#rules" data-tab="rules">The rules</a>
+    </nav>
+
+    <!-- ══ JOIN ══ -->
+    <section class="view" id="view-join">
+      <div class="facts">
+        <div class="fact"><b data-ss="budget">£10</b><span>Budget</span></div>
+        <div class="fact"><b data-ss="deadlineShort">Fri 11 Dec</b><span>Sign up by</span></div>
+        <div class="fact"><b data-ss="swapShort">Thu 17 Dec</b><span>Swap day</span></div>
+      </div>
+
+      <div class="card" id="joinCard">
+        <h2>Plant your name</h2>
+        <p class="sub" id="countdown">Sign-ups close <span data-ss="deadlineLong">Friday 11 December</span>.</p>
+
+        <form name="secret-santa" method="POST" action="/thanks.html" data-netlify="true"
+              data-netlify-honeypot="bot-field" id="ssForm">
+          <input type="hidden" name="form-name" value="secret-santa">
+          <p hidden><label>Leave this empty: <input name="bot-field"></label></p>
+
+          <div class="field">
+            <label for="ss-name">Your name</label>
+            <input id="ss-name" name="name" type="text" required maxlength="80" autocomplete="name" placeholder="As people at Grassroots know you">
+          </div>
+          <div class="field">
+            <label for="ss-email">Email</label>
+            <input id="ss-email" name="email" type="email" required maxlength="120" autocomplete="email" inputmode="email" placeholder="you@example.com">
+            <p class="hint">Your match arrives here. Nothing else will.</p>
+          </div>
+          <div class="field">
+            <label for="ss-hints">Hints for your Santa</label>
+            <textarea id="ss-hints" name="hints" required maxlength="500" placeholder="Tea over coffee. Desk plants. Terrible puns. Anything spicy."></textarea>
+            <p class="hint">Three or four things you like. Your Santa sees these, with your name.</p>
+          </div>
+          <div class="field">
+            <label for="ss-avoid">Please avoid <small>(optional)</small></label>
+            <input id="ss-avoid" name="avoid" type="text" maxlength="200" placeholder="e.g. no alcohol, no nuts, no scented candles">
+          </div>
+
+          <label class="optin" for="ss-optin">
+            <input id="ss-optin" name="opt-in" type="checkbox" value="yes" required>
+            <span>I'm in. I'll buy a gift for my match (around <b data-ss="budget">£10</b>) and bring it for swap day. Share my name and hints with my Santa.</span>
+          </label>
+
+          <button type="submit" class="go" id="ssGo">Count me in 🎁</button>
+          <p class="status" id="ssStatus" role="status" aria-live="polite"></p>
+          <p class="privacy">Only the organiser (<span data-ss="organiser">Alex</span>) sees sign-ups. Your Santa gets your name, hints and anything to avoid. Everything is deleted after swap day. Changed your mind? <a data-ss-mail href="mailto:alexj.ash@gmail.com?subject=Grassroots%20Secret%20Santa">Email to drop out</a> before names are drawn.</p>
+        </form>
+      </div>
+
+      <div class="card done" id="doneCard" hidden>
+        <div class="big" aria-hidden="true">🌱</div>
+        <h2>You're planted!</h2>
+        <p class="sub" style="margin-bottom:0">Thanks, <span id="doneName">friend</span>. Your name is in the draw. Your match lands in your inbox after sign-ups close on <span data-ss="deadlineLong">Friday 11 December</span>. Until then: tell no one. 🤫</p>
+      </div>
+    </section>
+
+    <!-- ══ RULES ══ -->
+    <section class="view" id="view-rules">
+      <div class="card">
+        <h2>How it works</h2>
+        <ol class="steps">
+          <li>Opt in by <b data-ss="deadlineLong">Friday 11 December</b>. It's entirely optional.</li>
+          <li>Names are drawn at random once sign-ups close. You get one email with your match and their hints.</li>
+          <li>Buy or make something, wrap it, and label it with <em>their</em> name only.</li>
+          <li>Leave it under the tree in the communal area by <b data-ss="swapLong">Thursday 17 December</b>, then come and unwrap.</li>
+        </ol>
+      </div>
+
+      <div class="card">
+        <h2>The rules</h2>
+        <p class="sub">Short, like winter days.</p>
+        <ol class="rules">
+          <li><strong>Members only.</strong>For people who work from Grassroots. One entry each.</li>
+          <li><strong>Stick to the budget.</strong>Around <span data-ss="budget">£10</span>. Thoughtful beats pricey; homemade is welcome.</li>
+          <li><strong>Keep it secret.</strong>Don't tell anyone who you drew. That includes your match. Especially your match.</li>
+          <li><strong>Read the hints.</strong>Use them, and respect anything on the "please avoid" line.</li>
+          <li><strong>Keep it kind.</strong>Nothing rude, risky or embarrassing. If you'd hesitate to open it in the kitchen, pick something else.</li>
+          <li><strong>If you're in, you're in.</strong>Once names are drawn, someone is counting on you. Away on swap day? Drop your gift off early.</li>
+          <li><strong>Need out?</strong>Email the organiser before the draw and you'll be removed, no questions asked.</li>
+        </ol>
+      </div>
+
+      <div class="card" style="text-align:center">
+        <a class="tabs-cta" href="#join" style="display:inline-block;padding:13px 26px;font-size:12px;font-weight:bold;letter-spacing:.1em;text-transform:uppercase;text-decoration:none;color:#0c0b09;background:#c97b1a;border-radius:8px">Right, I'm in →</a>
+      </div>
+    </section>
+
+    <footer>
+      <p>Run by members, for members. Not an official Grassroots or Oxford Innovation Space page.</p>
+      <p style="margin-top:6px">Organised by <span data-ss="organiser">Alex</span> · <a href="/">alexash.work</a></p>
+    </footer>
+  </main>
+
+  <svg id="grass" preserveAspectRatio="none" aria-hidden="true"></svg>
+
+  <script>
+    (function () {
+      /* ── Edit the details here ── */
+      const CONFIG = {
+        budget: "£10",
+        deadline: "2026-12-11T23:59:00Z",   // sign-ups close (UK time = UTC in December)
+        swap: "2026-12-17T12:00:00Z",       // swap day
+        organiser: "Alex",
+        organiserEmail: "alexj.ash@gmail.com"
+      };
+
+      document.documentElement.classList.add("js");
+      const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      const $ = id => document.getElementById(id);
+
+      /* fill in dates/budget everywhere */
+      const fmt = (iso, opts) => new Intl.DateTimeFormat("en-GB", Object.assign({ timeZone: "Europe/London" }, opts)).format(new Date(iso)).replace(",", "");
+      const values = {
+        budget: CONFIG.budget,
+        organiser: CONFIG.organiser,
+        deadlineShort: fmt(CONFIG.deadline, { weekday: "short", day: "numeric", month: "short" }),
+        deadlineLong:  fmt(CONFIG.deadline, { weekday: "long",  day: "numeric", month: "long" }),
+        swapShort:     fmt(CONFIG.swap,     { weekday: "short", day: "numeric", month: "short" }),
+        swapLong:      fmt(CONFIG.swap,     { weekday: "long",  day: "numeric", month: "long" })
+      };
+      document.querySelectorAll("[data-ss]").forEach(el => { if (values[el.dataset.ss]) el.textContent = values[el.dataset.ss]; });
+      document.querySelectorAll("[data-ss-mail]").forEach(a => { a.href = "mailto:" + CONFIG.organiserEmail + "?subject=Grassroots%20Secret%20Santa"; });
+
+      /* countdown + close the form after the deadline */
+      const form = $("ssForm"), go = $("ssGo"), status = $("ssStatus"), countdown = $("countdown");
+      const msLeft = new Date(CONFIG.deadline) - Date.now();
+      if (countdown) {
+        if (msLeft <= 0) {
+          countdown.textContent = "Sign-ups have closed. Matches are on their way.";
+          form?.querySelectorAll("input, textarea, button").forEach(el => { el.disabled = true; });
+        } else {
+          const days = Math.floor(msLeft / 864e5);
+          const when = days > 1 ? days + " days" : days === 1 ? "1 day" : "under a day";
+          countdown.textContent = "Sign-ups close " + values.deadlineLong + ". That's " + when + " away.";
+        }
+      }
+
+      /* tabs: #join / #rules */
+      function show() {
+        const tab = location.hash === "#rules" ? "rules" : "join";
+        $("view-join").hidden = tab !== "join";
+        $("view-rules").hidden = tab !== "rules";
+        document.querySelectorAll(".tabs a").forEach(a => {
+          if (a.dataset.tab === tab) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
+        });
+      }
+      window.addEventListener("hashchange", () => { show(); document.querySelector(".tabs")?.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" }); });
+      show();
+
+      /* snow */
+      const snow = $("snow");
+      if (snow && !reduce) {
+        const n = window.innerWidth < 600 ? 28 : 48;
+        for (let i = 0; i < n; i++) {
+          const f = document.createElement("span");
+          const size = 2 + Math.random() * 4;
+          f.className = "flake";
+          f.style.cssText = "left:" + (Math.random() * 100) + "%;width:" + size + "px;height:" + size + "px;opacity:" + (0.3 + Math.random() * 0.6) +
+            ";animation-duration:" + (9 + Math.random() * 12) + "s;animation-delay:-" + (Math.random() * 20) + "s;--drift:" + (Math.random() * 60 - 30) + "px";
+          snow.appendChild(f);
+        }
+      }
+
+      /* snowy grass */
+      const grass = $("grass");
+      if (grass) {
+        const W = Math.max(window.innerWidth, 320), H = 120, NS = "http://www.w3.org/2000/svg";
+        grass.setAttribute("viewBox", "0 0 " + W + " " + H);
+        const greens = ["#3f7a34", "#4c8f3d", "#7dbb52", "#2f5f28"];
+        let html = "";
+        for (let x = -4; x < W + 8; x += 7 + Math.random() * 6) {
+          const h = 26 + Math.random() * 58, w = 5 + Math.random() * 5, lean = Math.random() * 14 - 7;
+          const tipX = x + lean, tipY = H - h;
+          html += '<g class="blade" style="animation-duration:' + (3 + Math.random() * 3).toFixed(2) + 's;animation-delay:-' + (Math.random() * 4).toFixed(2) + 's">' +
+            '<path d="M' + (x - w / 2) + " " + H + " Q" + x + " " + (H - h * 0.5) + " " + tipX + " " + tipY + " Q" + (x + w / 2) + " " + (H - h * 0.5) + " " + (x + w / 2) + " " + H + 'Z" fill="' + greens[(Math.random() * greens.length) | 0] + '"/>' +
+            (Math.random() < 0.35 ? '<circle cx="' + tipX + '" cy="' + (tipY + 2) + '" r="' + (2 + Math.random() * 1.6).toFixed(1) + '" fill="#f4efe4"/>' : "") +
+            "</g>";
+        }
+        html += '<path d="M0 ' + H + " L0 " + (H - 8) + " Q" + W * 0.25 + " " + (H - 20) + " " + W * 0.5 + " " + (H - 9) + " T" + W + " " + (H - 10) + " L" + W + " " + H + 'Z" fill="#f4efe4" opacity="0.92"/>';
+        grass.innerHTML = html;
+      }
+
+      /* success burst */
+      function burst() {
+        if (reduce) return;
+        const bits = ["🌱", "❄️", "🎁", "🍃", "⭐"];
+        for (let i = 0; i < 26; i++) {
+          const s = document.createElement("span");
+          const a = Math.random() * Math.PI * 2, d = 90 + Math.random() * 190;
+          s.className = "leaf";
+          s.textContent = bits[i % bits.length];
+          s.style.cssText = "left:50%;top:45%;--dx:" + Math.cos(a) * d + "px;--dy:" + Math.sin(a) * d + "px;--rot:" + (Math.random() * 540 - 270) + "deg";
+          document.body.appendChild(s);
+          setTimeout(() => s.remove(), 1700);
+        }
+      }
+
+      /* submit to Netlify Forms */
+      form?.addEventListener("submit", async e => {
+        e.preventDefault();
+        status.className = "status";
+        status.textContent = "Planting your name…";
+        go.disabled = true;
+        try {
+          const res = await fetch("/", {
+            method: "POST",
+            headers: { "Content-Type": "application/x-www-form-urlencoded" },
+            body: new URLSearchParams(new FormData(form)).toString()
+          });
+          if (!res.ok) throw new Error("HTTP " + res.status);
+          $("doneName").textContent = (form.elements.name.value.trim().split(/\s+/)[0]) || "friend";
+          $("joinCard").hidden = true;
+          $("doneCard").hidden = false;
+          $("doneCard").scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "center" });
+          burst();
+        } catch (err) {
+          status.className = "status err";
+          status.textContent = "That didn't go through. Try again, or email " + CONFIG.organiserEmail + ".";
+          go.disabled = false;
+        }
+      });
+    })();
+  </script>
+</body>
+</html>
