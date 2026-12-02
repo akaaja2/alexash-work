@@ -38,6 +38,15 @@
     a { color: var(--amber); }
     main { max-width: 640px; margin: 0 auto; position: relative; z-index: 2; }
 
+
+    /* ── Faded photo backdrop (Grassroots at Christmas) ── */
+    .bg { position: fixed; inset: 0; z-index: 0; pointer-events: none; background-size: cover; opacity: 0; animation: bgfade 24s ease-in-out infinite; }
+    .bg-wall    { background-image: url("/secret-santa/bg-wall.webp");    background-position: 72% center; }
+    .bg-garland { background-image: url("/secret-santa/bg-garland.webp"); background-position: center; animation-delay: -12s; }
+    .bg-veil { position: fixed; inset: 0; z-index: 0; pointer-events: none;
+      background: linear-gradient(180deg, rgba(12,11,9,0.55) 0%, rgba(12,11,9,0.78) 45%, rgba(12,11,9,0.9) 100%); }
+    @keyframes bgfade { 0%, 42% { opacity: 0.42; } 50%, 92% { opacity: 0; } 100% { opacity: 0.42; } }
+
     /* ── Fairy lights ── */
     .lights { display: block; width: 100%; height: 46px; margin-bottom: 4px; }
     .lights path { fill: none; stroke: #3a332b; stroke-width: 1.5; }
@@ -167,10 +176,15 @@
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after { animation-duration: 0.01ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; }
       #snow { display: none; }
+      .bg-wall { opacity: 0.42; animation: none; }
+      .bg-garland { display: none; }
     }
   </style>
 </head>
 <body>
+  <div class="bg bg-wall" aria-hidden="true"></div>
+  <div class="bg bg-garland" aria-hidden="true"></div>
+  <div class="bg-veil" aria-hidden="true"></div>
   <div id="snow" aria-hidden="true"></div>
 
   <main>
