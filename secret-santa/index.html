@@ -128,6 +128,9 @@
     .fact b { display: block; font-family: 'Bungee', monospace; font-weight: 400; font-size: 14px; color: var(--amber); line-height: 1.3; white-space: nowrap; }
     .fact span { font-size: 10px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
 
+    .tally { text-align: center; font-size: 14px; color: var(--muted); margin: -4px 0 16px; }
+    .tally b { font-family: 'Bungee', monospace; font-weight: 400; font-size: 22px; color: var(--grass); margin-right: 6px; display: inline-block; animation: bounce 2.4s ease infinite; }
+
     .field { margin-bottom: 16px; }
     label { display: block; font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); margin-bottom: 6px; }
     label small { text-transform: none; letter-spacing: 0; font-size: 11px; opacity: 0.8; }
@@ -251,6 +254,8 @@
         <div class="fact"><b data-ss="deadlineShort">Fri 11 Dec</b><span>Sign up by</span></div>
         <div class="fact"><b data-ss="swapShort">Thu 17 Dec</b><span>Swap day</span></div>
       </div>
+
+      <p class="tally" id="tally" hidden aria-live="polite"><b id="tallyN"></b><span id="tallyText">members planted so far</span></p>
 
       <div class="card" id="joinCard">
         <h2>Plant your name</h2>
@@ -390,6 +395,18 @@
       }
       window.addEventListener("hashchange", () => { show(); document.querySelector(".tabs")?.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" }); });
       show();
+
+      /* entrant counter: count.json is refreshed by the organiser's scheduled scan */
+      fetch("/secret-santa/count.json", { cache: "no-store" })
+        .then(r => (r.ok ? r.json() : null))
+        .then(d => {
+          const n = d && Number.isInteger(d.count) ? d.count : 0;
+          if (n < 1 || !$("tally")) return;
+          $("tallyN").textContent = n;
+          $("tallyText").textContent = n === 1 ? "member planted so far" : "members planted so far";
+          $("tally").hidden = false;
+        })
+        .catch(() => {});
 
       /* snow */
       const snow = $("snow");
